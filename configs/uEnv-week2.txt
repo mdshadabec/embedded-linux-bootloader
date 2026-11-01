@@ -1,0 +1,21 @@
+mmcdev=0
+mmcpart=1
+
+loadkernel=fatload mmc ${mmcdev}:${mmcpart} 0x82000000 zImage
+loadfdt=fatload mmc ${mmcdev}:${mmcpart} 0x88000000 am335x-boneblack.dtb
+
+setbootargs=setenv bootargs console=ttyS0,115200n8 root=/dev/mmcblk0p2 rootfstype=ext4 rw rootwait
+
+show_start=echo === Week 2 Boot Diagnostics ===
+show_source=echo Boot source: MMC ${mmcdev}, partition ${mmcpart}
+show_kernel=echo Loading Linux kernel
+show_kernel_ok=echo Kernel load successful
+show_dtb=echo Loading device tree
+show_dtb_ok=echo DTB load successful
+show_args=echo Kernel command line:
+show_boot=echo Starting Linux with bootz
+show_kernel_error=echo ERROR: kernel load failed
+show_dtb_error=echo ERROR: DTB load failed
+show_return_error=echo ERROR: bootz returned unexpectedly
+
+uenvcmd=run show_start; run show_source; run show_kernel; if run loadkernel; then run show_kernel_ok; run show_dtb; if run loadfdt; then run show_dtb_ok; run setbootargs; run show_args; printenv bootargs; run show_boot; bootz 0x82000000 - 0x88000000; run show_return_error; else run show_dtb_error; fi; else run show_kernel_error; fi
