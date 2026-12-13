@@ -1,21 +1,43 @@
+
+# ==========================================
+# Week 2: Boot Diagnostics
+# BeagleBone Black - AM335x
+# ==========================================
+
 mmcdev=0
 mmcpart=1
 
-loadkernel=fatload mmc ${mmcdev}:${mmcpart} 0x82000000 zImage
-loadfdt=fatload mmc ${mmcdev}:${mmcpart} 0x88000000 am335x-boneblack.dtb
+# Image loading with timing
+loadkernel=time fatload mmc ${mmcdev}:${mmcpart} 0x82000000 zImage
+loadfdt=time fatload mmc ${mmcdev}:${mmcpart} 0x88000000 am335x-boneblack.dtb
 
+# DTB validation
+validatedtb=fdt addr 0x88000000
+
+# Linux boot arguments
 setbootargs=setenv bootargs console=ttyS0,115200n8 root=/dev/mmcblk0p2 rootfstype=ext4 rw rootwait
 
+# Diagnostic messages
 show_start=echo === Week 2 Boot Diagnostics ===
 show_source=echo Boot source: MMC ${mmcdev}, partition ${mmcpart}
-show_kernel=echo Loading Linux kernel
-show_kernel_ok=echo Kernel load successful
-show_dtb=echo Loading device tree
-show_dtb_ok=echo DTB load successful
-show_args=echo Kernel command line:
-show_boot=echo Starting Linux with bootz
-show_kernel_error=echo ERROR: kernel load failed
-show_dtb_error=echo ERROR: DTB load failed
-show_return_error=echo ERROR: bootz returned unexpectedly
 
-uenvcmd=run show_start; run show_source; run show_kernel; if run loadkernel; then run show_kernel_ok; run show_dtb; if run loadfdt; then run show_dtb_ok; run setbootargs; run show_args; printenv bootargs; run show_boot; bootz 0x82000000 - 0x88000000; run show_return_error; else run show_dtb_error; fi; else run show_kernel_error; fi
+show_kernel=echo [1/4] Loading Linux kernel...
+show_kernel_ok=echo KERNEL_LOAD_SUCCESS
+
+show_dtb=echo [2/4] Loading device tree...
+show_dtb_ok=echo DTB_LOAD_SUCCESS
+
+show_validate=echo [3/4] Validating device tree...
+show_validate_ok=echo DTB_VALIDATION_SUCCESS
+
+show_args=echo [4/4] Setting Linux boot arguments...
+show_boot=echo Transferring control to Linux using bootz...
+
+# Consistent failure messages
+show_kernel_error=echo ERROR_CODE: KERNEL_LOAD_FAILED
+show_dtb_error=echo ERROR_CODE: DTB_LOAD_FAILED
+show_validate_error=echo ERROR_CODE: DTB_VALIDATION_FAILED
+show_return_error=echo ERROR_CODE: BOOTZ_RETURNED_UNEXPECTEDLY
+
+# Main boot sequence
+uenvcmd=run show_start; run show_source; setenv boot_failure_reason NONE; run show_kernel; if run loadkernel; then run show_kernel_ok; run show_dtb; if run loadfdt; then run show_dtb_ok; run show_validate; if run validatedtb; then run show_validate_ok; run show_args; run setbootargs; echo Kernel command line:; printenv bootargs; run show_boot; bootz 0x82000000 - 0x88000000; setenv boot_failure_reason BOOTZ_RETURNED_UNEXPECTEDLY; run show_return_error; else setenv boot_failure_reason DTB_VALIDATION_FAILED; run show_validate_error; fi; else setenv boot_failure_reason DTB_LOAD_FAILED; run show_dtb_error; fi; else setenv boot_failure_reason KERNEL_LOAD_FAILED; run show_kernel_error; fi; echo Final boot failure reason: ${boot_failure_reason}

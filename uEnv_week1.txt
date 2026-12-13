@@ -1,0 +1,4 @@
+loadkernel=fatload mmc 0:1 0x82000000 zImage
+loadfdt=fatload mmc 0:1 0x88000000 am335x-boneblack.dtb
+setbootargs=setenv bootargs console=ttyS0,115200n8 root=/dev/mmcblk0p2 rootfstype=ext4 rw rootwait
+uenvcmd=if run loadkernel; then if run loadfdt; then run setbootargs; bootz 0x82000000 - 0x88000000; fi; fi

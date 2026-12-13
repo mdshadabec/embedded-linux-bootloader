@@ -1,0 +1,52 @@
+/dts-v1/;
+
+/ {
+    description = "BeagleBone Black Signed FIT Image";
+    #address-cells = <1>;
+
+    images {
+        kernel {
+            description = "Linux Kernel 6.12.115";
+            data = /incbin/("../src/linux/arch/arm/boot/zImage");
+            type = "kernel";
+            arch = "arm";
+            os = "linux";
+            compression = "none";
+            load = <0x82000000>;
+            entry = <0x82000000>;
+
+            hash-1 {
+                algo = "sha256";
+            };
+        };
+
+        fdt {
+            description = "BeagleBone Black Device Tree";
+            data = /incbin/("../src/linux/arch/arm/boot/dts/ti/omap/am335x-boneblack.dtb");
+            type = "flat_dt";
+            arch = "arm";
+            compression = "none";
+            load = <0x88000000>;
+
+            hash-1 {
+                algo = "sha256";
+            };
+        };
+    };
+
+    configurations {
+        default = "conf";
+
+        conf {
+            description = "BBB Linux boot configuration";
+            kernel = "kernel";
+            fdt = "fdt";
+
+            signature-1 {
+                algo = "sha256,rsa2048";
+                key-name-hint = "dev";
+                sign-images = "kernel", "fdt";
+            };
+        };
+    };
+};
